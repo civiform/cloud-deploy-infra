@@ -1,4 +1,5 @@
 import subprocess
+import json
 import os
 import sys
 import re
@@ -22,6 +23,31 @@ def find_variable_default(config: ConfigLoader,
     match = re.search(pattern, content, re.MULTILINE)
     if match:
         return match.group('default_value').strip().strip('"').strip("'")
+    return None
+
+
+def find_resource_id(
+        config_loader: ConfigLoader,
+        resource_type: str,
+        resource_name: str,
+        terraform_template_dir: Optional[str] = None) -> Optional[str]:
+    '''Returns the id of a resource in the root module of the Terraform state, or None if the state has no instance of it. Takes the first instance of a resource that uses count. Needs terraform init to have run.'''
+    if not terraform_template_dir:
+        terraform_template_dir = config_loader.get_template_dir()
+
+    out = subprocess.check_output(
+        ['terraform', f'-chdir={terraform_template_dir}', 'state', 'pull'])
+    state = json.loads(out) if out.strip() else {}
+
+    for resource in state.get('resources', []):
+        if resource.get('module') or resource.get('mode') != 'managed':
+            continue
+        if resource.get('type') != resource_type or resource.get(
+                'name') != resource_name:
+            continue
+        for instance in resource.get('instances', []):
+            return instance['attributes']['id']
+
     return None
 
 

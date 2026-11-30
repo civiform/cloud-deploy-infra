@@ -489,6 +489,18 @@ variable "monitoring_stack_enabled" {
   default     = true
 }
 
+variable "grafana_upgrade_version" {
+  type        = string
+  description = "Grafana version to apply to the managed workspace. Set only by cloud/aws/bin/deploy.py, through TF_VAR_grafana_upgrade_version, after it checks the upgrade step towards GRAFANA_VERSION in civiform_config.sh. Null leaves the workspace at its current version; a new workspace then uses the AWS default."
+  default     = null
+}
+
+variable "grafana_configuration" {
+  type        = string
+  description = "Workspace configuration JSON for the managed Grafana workspace. Set only by cloud/aws/bin/deploy.py, through TF_VAR_grafana_configuration, to turn Grafana alerting on before an upgrade to Grafana 12. Null leaves the configuration as it is."
+  default     = null
+}
+
 variable "random_password_length" {
   type        = number
   description = "Length of the random generated password to use for app_secret_key"

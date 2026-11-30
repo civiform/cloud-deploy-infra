@@ -3,14 +3,23 @@ resource "aws_prometheus_workspace" "metrics" {
   alias = "${var.app_prefix}-CiviForm_metrics"
 }
 
+# Amazon Managed Grafana rejects a CreateWorkspace that matches a deleted
+# workspace with "Duplicate request for workspace", so the description carries
+# a random suffix. The keeper draws a new suffix whenever monitoring is turned
+# off and back on. Changing the description updates the workspace in place.
 resource "random_id" "grafana_workspace_id" {
-  byte_length = 1
+  byte_length = 4
+  keepers = {
+    monitoring_stack_enabled = var.monitoring_stack_enabled
+  }
 }
 
 resource "aws_grafana_workspace" "CiviForm_metrics" {
   count                    = var.monitoring_stack_enabled ? 1 : 0
   name                     = "${var.app_prefix}-civiform-metrics"
   description              = "Grafana instance for ${var.app_prefix}-civiform-metrics-${random_id.grafana_workspace_id.dec}"
+  grafana_version          = var.grafana_upgrade_version
+  configuration            = var.grafana_configuration
   data_sources             = ["PROMETHEUS"]
   account_access_type      = "CURRENT_ACCOUNT"
   role_arn                 = aws_iam_role.grafana_assume_role.arn

@@ -1,6 +1,7 @@
 import textwrap
 import os
 
+from cloud.aws.bin.lib import grafana
 from cloud.aws.templates.aws_oidc.bin import resources
 from cloud.aws.templates.aws_oidc.bin.aws_cli import AwsCli
 from cloud.shared.bin.lib import terraform
@@ -13,8 +14,12 @@ def run(config: ConfigLoader):
     aws = AwsCli(config)
 
     if not config.is_test():
+        # The Grafana check reads the workspace id from the Terraform state,
+        # so initialize first and skip it in perform_apply.
+        terraform.perform_init(config)
         _check_application_secret_length(config, aws)
         _check_for_postgres_upgrade(config, aws)
+        grafana.check_for_upgrade(config, aws)
 
     if config.get_config_var('POSTGRES_RESTORE_SNAPSHOT_IDENTIFIER'):
         answer = input(
@@ -32,7 +37,7 @@ def run(config: ConfigLoader):
             """))
         if answer.lower().strip() not in ['y', 'yes']:
             exit(1)
-    if not terraform.perform_apply(config):
+    if not terraform.perform_apply(config, initialize=config.is_test()):
         print('Terraform deployment failed.')
         # TODO(#2606): write and upload logs.
         raise ValueError('Terraform deployment failed.')

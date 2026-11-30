@@ -4,7 +4,7 @@ import json
 import time
 import inspect
 import re
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from cloud.aws.templates.aws_oidc.bin import resources
 from cloud.shared.bin.lib.config_loader import ConfigLoader
@@ -80,6 +80,33 @@ class AwsCli:
         print('Secrets updated.')
         self.restart_ecs_service()
         print('ECS service has been restarted to pick up the new password.')
+
+    def get_grafana_workspace(self, workspace_id: str) -> Dict:
+        """Returns the Grafana workspace with the given id."""
+        res = self._call_cli(
+            f"grafana describe-workspace --workspace-id={workspace_id}")
+        return res["workspace"]
+
+    def get_grafana_versions(self) -> List[str]:
+        """Returns the Grafana versions offered in the region."""
+        res = self._call_cli("grafana list-versions")
+        return res["grafanaVersions"]
+
+    def get_grafana_upgrade_versions(self, workspace_id: str) -> List[str]:
+        """Returns the versions the workspace can currently be upgraded to."""
+        res = self._call_cli(
+            f"grafana list-versions --workspace-id={workspace_id}")
+        return res["grafanaVersions"]
+
+    def get_grafana_workspace_configuration(self, workspace_id: str) -> Dict:
+        """
+        Returns the workspace configuration as a dict, for example
+        {"plugins": {"pluginAdminEnabled": false}, "unifiedAlerting": {"enabled": false}}.
+        """
+        res = self._call_cli(
+            f"grafana describe-workspace-configuration --workspace-id={workspace_id}"
+        )
+        return json.loads(res["configuration"])
 
     def restart_ecs_service(self):
         """
