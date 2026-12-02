@@ -1,4 +1,4 @@
-FROM dpage/pgadmin4:9.18
+FROM dpage/pgadmin4:9.19
 
 USER root
 
