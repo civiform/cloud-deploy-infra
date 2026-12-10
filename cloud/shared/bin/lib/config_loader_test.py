@@ -573,10 +573,13 @@ class TestConfigLoader(unittest.TestCase):
         config_loader = ConfigLoader()
         config_loader._config_fields = config_fields
         config_loader._civiform_server_env_var_docs = (
-            {"SERVER_SETTING": object()} if server_vars is None else server_vars)
+            {
+                "SERVER_SETTING": object()
+            } if server_vars is None else server_vars)
         with patch('cloud.shared.bin.lib.config_loader.print') as mock_print:
             config_loader._warn_unknown_config_keys(
-                {"INFRA_VAR"} if infra_names is None else infra_names, "v1.23.0")
+                {"INFRA_VAR"} if infra_names is None else infra_names,
+                "v1.23.0")
         return [call.args[0] for call in mock_print.call_args_list]
 
     def test_warn_unknown_config_keys_removed_server_setting_warns(self):
@@ -594,8 +597,7 @@ class TestConfigLoader(unittest.TestCase):
         self.assertIn("'SERVER_SETTNG'", messages[0])
 
     def test_warn_unknown_config_keys_infra_variable_does_not_warn(self):
-        self.assertEqual(
-            self._warn_unknown_config_keys({"INFRA_VAR": "x"}), [])
+        self.assertEqual(self._warn_unknown_config_keys({"INFRA_VAR": "x"}), [])
 
     def test_warn_unknown_config_keys_server_setting_does_not_warn(self):
         self.assertEqual(
@@ -605,13 +607,15 @@ class TestConfigLoader(unittest.TestCase):
         for key in ["CIVIFORM_CLOUD_DEPLOYMENT_VERSION",
                     "ALLOW_ADMIN_WRITEABLE", "SKIP_USER_INPUT"]:
             with self.subTest(key=key):
-                self.assertEqual(
-                    self._warn_unknown_config_keys({key: "x"}), [])
+                self.assertEqual(self._warn_unknown_config_keys({key: "x"}), [])
 
     def test_warn_unknown_config_keys_no_server_settings_skips_with_one_line(
             self):
         messages = self._warn_unknown_config_keys(
-            {"REMOVED_SETTING": "x", "SERVER_SETTING": "x"}, server_vars={})
+            {
+                "REMOVED_SETTING": "x",
+                "SERVER_SETTING": "x"
+            }, server_vars={})
 
         self.assertEqual(len(messages), 1)
         self.assertIn("Skipping", messages[0])
