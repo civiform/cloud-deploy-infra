@@ -567,6 +567,66 @@ class TestConfigLoader(unittest.TestCase):
 
         self.assertEqual(config_loader.validate_config(), [])
 
+    def _warn_unknown_config_keys(
+            self, config_fields, infra_names=None, server_vars=None):
+        """Runs the unknown key check and returns what it printed."""
+        config_loader = ConfigLoader()
+        config_loader._config_fields = config_fields
+        config_loader._civiform_server_env_var_docs = (
+            {"SERVER_SETTING": object()} if server_vars is None else server_vars)
+        with patch('cloud.shared.bin.lib.config_loader.print') as mock_print:
+            config_loader._warn_unknown_config_keys(
+                {"INFRA_VAR"} if infra_names is None else infra_names, "v1.23.0")
+        return [call.args[0] for call in mock_print.call_args_list]
+
+    def test_warn_unknown_config_keys_removed_server_setting_warns(self):
+        messages = self._warn_unknown_config_keys({"REMOVED_SETTING": "x"})
+
+        self.assertEqual(
+            messages, [
+                "\x1b[33mWarning: 'REMOVED_SETTING' in your config is not a known infra variable or server setting for v1.23.0. It may have been removed or misspelled.\x1b[0m"
+            ])
+
+    def test_warn_unknown_config_keys_misspelled_key_warns(self):
+        messages = self._warn_unknown_config_keys({"SERVER_SETTNG": "x"})
+
+        self.assertEqual(len(messages), 1)
+        self.assertIn("'SERVER_SETTNG'", messages[0])
+
+    def test_warn_unknown_config_keys_infra_variable_does_not_warn(self):
+        self.assertEqual(
+            self._warn_unknown_config_keys({"INFRA_VAR": "x"}), [])
+
+    def test_warn_unknown_config_keys_server_setting_does_not_warn(self):
+        self.assertEqual(
+            self._warn_unknown_config_keys({"SERVER_SETTING": "x"}), [])
+
+    def test_warn_unknown_config_keys_allowlisted_keys_do_not_warn(self):
+        for key in ["CIVIFORM_CLOUD_DEPLOYMENT_VERSION",
+                    "ALLOW_ADMIN_WRITEABLE", "SKIP_USER_INPUT"]:
+            with self.subTest(key=key):
+                self.assertEqual(
+                    self._warn_unknown_config_keys({key: "x"}), [])
+
+    def test_warn_unknown_config_keys_no_server_settings_skips_with_one_line(
+            self):
+        messages = self._warn_unknown_config_keys(
+            {"REMOVED_SETTING": "x", "SERVER_SETTING": "x"}, server_vars={})
+
+        self.assertEqual(len(messages), 1)
+        self.assertIn("Skipping", messages[0])
+        self.assertNotIn("REMOVED_SETTING", messages[0])
+
+    def test_load_all_infra_variable_names_includes_every_template(self):
+        names = ConfigLoader()._load_all_infra_variable_names()
+
+        # Only the Azure template defines these two.
+        self.assertIn("APPLICATION_NAME", names)
+        self.assertIn("AWS_USERNAME", names)
+        # Defined by the shared and AWS OIDC variable definitions.
+        self.assertIn("CIVIFORM_CLOUD_PROVIDER", names)
+        self.assertIn("AWS_REGION", names)
+
 
 if __name__ == "__main__":
     unittest.main()
