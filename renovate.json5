@@ -18,6 +18,17 @@
       "matchPackageNames": ["azurerm"],
       "matchManagers": ["terraform"],
       "enabled": false
+    },
+    // Remove these two rules when HashiCorp lifts the upgrade pause in HCSEC-2026-64.
+    {
+      "matchManagers": ["terraform"],
+      "matchDepTypes": ["module", "provider", "required_provider", "required_version"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["hashicorp/setup-terraform", "hashicorp/terraform"],
+      "enabled": false
     }
   ]
 }
