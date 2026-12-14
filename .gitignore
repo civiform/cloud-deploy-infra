@@ -12,6 +12,7 @@ RUNNING_PID
 *.pem
 *.dump
 *.terraform
+*.terraform.lock.hcl
 *.tfvars
 cloud/**/backend_vars
 *_override.tf
