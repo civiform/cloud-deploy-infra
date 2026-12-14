@@ -1,10 +1,12 @@
 #! /usr/bin/env python3
 
-from lib.check import Check
+import json
 import platform
 import re
+import subprocess
 import sys
 
+from cloud.shared.bin.lib.check import Check
 from cloud.shared.bin.lib.print import print
 
 detected_platform = platform.system()
@@ -44,13 +46,34 @@ class DockerCheck(Check):
 
 
 class TerraformCheck(Check):
-    remedy = "Need to install Terraform CLI: https://learn.hashicorp.com/tutorials/terraform/install-cli"
+    MIN_VERSION = "1.16.7"
+    MAX_EXCLUSIVE = "1.18.0"
+    remedy = f"""
+        Install a stable Terraform CLI release >= {MIN_VERSION} and < {MAX_EXCLUSIVE}.
+        https://developer.hashicorp.com/terraform/install
+    """
 
     def name(self):
         return "Terraform CLI"
 
     def is_ok(self):
-        return self._check_command_succeeds(["terraform", "-version"])
+        try:
+            output = subprocess.check_output(
+                ["terraform", "version", "-json"], stderr=subprocess.DEVNULL)
+            version = json.loads(output)["terraform_version"]
+        except (OSError, subprocess.CalledProcessError, ValueError, KeyError,
+                TypeError):
+            return False
+
+        if not isinstance(version, str):
+            return False
+        # Terraform range constraints exclude prereleases and ignore build metadata.
+        version = version.split("+", 1)[0]
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+            return False
+        return (
+            self.version_at_least(self.MIN_VERSION, version) and
+            not self.version_at_least(self.MAX_EXCLUSIVE, version))
 
 
 class JavaCheck(Check):
@@ -213,57 +236,62 @@ class AzureLoginCheck(Check):
             ["az", "ad", "signed-in-user", "show"])
 
 
-checks = [
-    PythonVersionCheck(),
-    DockerCheck(),
-    TerraformCheck(),
-    JavaCheck(),
-    KeytoolCheck(),
-    AwsCliCheck(),
-    AzureCliCheck(),
-    AzureCliVersionCheck(),
-    AwsLoginCheck(),
-    AzureLoginCheck()
-]
+def main():
+    checks = [
+        PythonVersionCheck(),
+        DockerCheck(),
+        TerraformCheck(),
+        JavaCheck(),
+        KeytoolCheck(),
+        AwsCliCheck(),
+        AzureCliCheck(),
+        AzureCliVersionCheck(),
+        AwsLoginCheck(),
+        AzureLoginCheck()
+    ]
 
-problems = []
-for check in checks:
-    if check.should_skip():
-        continue
-
-    print(check.name().ljust(30, "."), end="")
-
-    if check.is_ok():
-        print("OK")
-        continue
-
-    print("FAILED")
-    problems.append(check)
-
-if len(problems) == 0:
-    print("All checks passed!")
-    exit(0)
-
-print("\nSome checks failed, please do the fix for each failure:")
-
-for failed_check in problems:
-    print(f"\n{failed_check.name()}")
-
-    if is_linux:
-        remedy = failed_check.remedy_linux()
-    elif is_mac:
-        remedy = failed_check.remedy_mac()
-    else:
-        raise RuntimeError("Only Linux and macOS are supported.")
-
-    remedy_lines = remedy.splitlines()
-
-    for line in remedy_lines:
-        line = line.strip()
-
-        if line == "":
+    problems = []
+    for check in checks:
+        if check.should_skip():
             continue
 
-        print(f"\t{line}")
+        print(check.name().ljust(30, "."), end="")
 
-exit(1)
+        if check.is_ok():
+            print("OK")
+            continue
+
+        print("FAILED")
+        problems.append(check)
+
+    if len(problems) == 0:
+        print("All checks passed!")
+        return 0
+
+    print("\nSome checks failed, please do the fix for each failure:")
+
+    for failed_check in problems:
+        print(f"\n{failed_check.name()}")
+
+        if is_linux:
+            remedy = failed_check.remedy_linux()
+        elif is_mac:
+            remedy = failed_check.remedy_mac()
+        else:
+            raise RuntimeError("Only Linux and macOS are supported.")
+
+        remedy_lines = remedy.splitlines()
+
+        for line in remedy_lines:
+            line = line.strip()
+
+            if line == "":
+                continue
+
+            print(f"\t{line}")
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,4 +1,6 @@
 terraform {
+  required_version = ">= 1.16.7, < 1.18.0"
+
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"
