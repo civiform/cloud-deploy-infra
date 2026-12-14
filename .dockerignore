@@ -7,7 +7,6 @@ civiform_config.sh
 **/*.pyc
 **/*.tfvars
 **/.terraform
-**/.terraform.lock.hcl
 **/*.tfvars
 **/*_backend_vars
 **/backend_vars
