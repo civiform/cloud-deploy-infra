@@ -31,20 +31,20 @@ def grafana_workspace(workspace_id: str, module: str = None) -> Dict:
 @mock.patch.object(terraform, 'capture_stderr', return_value=('', 0))
 class TestPerformInit(unittest.TestCase):
 
-    def test_local_backend_does_not_upgrade(self, run):
+    def test_local_backend_uses_locked_providers(self, run):
         config = mock.Mock(use_local_backend=True)
         config.get_template_dir.return_value = 'template'
         terraform.perform_init(config)
         run.assert_called_once_with(
-            'terraform -chdir=template init -reconfigure')
+            'terraform -chdir=template init -lockfile=readonly -reconfigure')
 
-    def test_remote_backend_does_not_upgrade(self, run):
+    def test_remote_backend_uses_locked_providers(self, run):
         config = mock.Mock(
             use_local_backend=False, backend_vars_filename='backend_vars')
         with mock.patch('os.path.exists', return_value=True):
             terraform.perform_init(config, 'template')
         run.assert_called_once_with(
-            'terraform -chdir=template init -input=false '
+            'terraform -chdir=template init -lockfile=readonly -input=false '
             '-backend-config=backend_vars')
 
 

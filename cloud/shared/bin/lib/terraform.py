@@ -73,7 +73,7 @@ def perform_init(
     if not terraform_template_dir:
         terraform_template_dir = config_loader.get_template_dir()
 
-    init_cmd = f'terraform -chdir={terraform_template_dir} init'
+    init_cmd = f'terraform -chdir={terraform_template_dir} init -lockfile=readonly'
 
     if config_loader.use_local_backend:
         init_cmd += ' -reconfigure'

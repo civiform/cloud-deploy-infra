@@ -40,7 +40,7 @@ function terraform::perform_destory() {
 #######################################
 function terraform::perform_apply() {
   if civiform_mode::use_local_backend; then
-    "${TERRAFORM_CMD[@]}" init
+    "${TERRAFORM_CMD[@]}" init -lockfile=readonly || return 1
   else
     "cloud/${CIVIFORM_CLOUD_PROVIDER}/bin/setup_tf_shared_state" \
       "${TERRAFORM_TEMPLATE_DIR}/${BACKEND_VARS_FILENAME}"
@@ -48,7 +48,8 @@ function terraform::perform_apply() {
     "${TERRAFORM_CMD[@]}" \
       init \
       -input=false \
-      -backend-config="${BACKEND_VARS_FILENAME}"
+      -lockfile=readonly \
+      -backend-config="${BACKEND_VARS_FILENAME}" || return 1
   fi
 
   if [[ -f "${TERRAFORM_TEMPLATE_DIR}/${TF_VAR_FILENAME}" ]]; then
