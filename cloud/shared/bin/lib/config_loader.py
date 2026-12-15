@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 from typing import List
 from typing import Optional
+from typing import Set
 
 from cloud.shared.bin.lib.color import red, yellow
 from cloud.shared.bin.lib.config_parser import ConfigParser
@@ -19,6 +20,17 @@ from cloud.shared.bin.lib.variable_definition_loader import \
     load_variables_definitions
 
 CIVIFORM_SERVER_VARIABLES_KEY = "civiform_server_environment_variables"
+
+# Config keys the deploy tooling reads directly. They are neither infra
+# variables nor server settings.
+KEYS_READ_BY_DEPLOY_TOOLING = frozenset(
+    [
+        # Read by civiform-deploy's bin/lib/checkout.sh.
+        "CIVIFORM_CLOUD_DEPLOYMENT_VERSION",
+        "ALLOW_ADMIN_WRITEABLE",
+        # Read by cloud/aws/bin/deploy.py and the deploy test workflows.
+        "SKIP_USER_INPUT",
+    ])
 
 
 class ConfigLoader:
@@ -64,6 +76,9 @@ class ConfigLoader:
         self._infra_variable_definitions = self._load_infra_variables()
         self._civiform_server_env_var_docs = self._load_civiform_server_env_vars(
         )
+        self._warn_unknown_config_keys(
+            self._load_all_infra_variable_names(),
+            os.environ.get('TF_VAR_image_tag', ''))
 
         return self.validate_config()
 
@@ -180,9 +195,48 @@ class ConfigLoader:
         print("Downloaded env-var-docs.json")
         return env_var_docs
 
-    # TODO(https://github.com/civiform/civiform/issues/4293): add validations
-    # that every variable in civiform_config.sh is a valid documented variable.
-    # This would catch typos.
+    def _load_all_infra_variable_names(self) -> Set[str]:
+        """Returns the names defined for any template, not only the one being
+        deployed, so a config shared between clouds doesn't warn.
+        """
+        definition_files = [
+            os.path.join("cloud", "shared", "variable_definitions.json"),
+            os.path.join(
+                "cloud", "aws", "templates", "aws_oidc",
+                "variable_definitions.json"),
+            os.path.join(
+                "cloud", "azure", "templates", "azure_saml_ses",
+                "variable_definitions.json"),
+        ]
+        names = set()
+        for definition_file in definition_files:
+            names.update(
+                load_variables_definitions(
+                    os.path.join(os.getcwd(), definition_file)))
+        return names
+
+    def _warn_unknown_config_keys(
+            self, infra_variable_names: Set[str], civiform_version: str):
+        """Prints a warning for each config key that is neither an infra
+        variable, a server setting for civiform_version, nor an allowlisted key.
+        Never blocks the deploy.
+        """
+        if not self._civiform_server_env_var_docs:
+            print(
+                "Skipping the check for unknown config keys because the server settings could not be loaded."
+            )
+            return
+
+        for key in self._config_fields:
+            if (key in infra_variable_names or
+                    key in self._civiform_server_env_var_docs or
+                    key in KEYS_READ_BY_DEPLOY_TOOLING):
+                continue
+            print(
+                yellow(
+                    f"Warning: '{key}' in your config is not a known infra variable or server setting for {civiform_version}. It may have been removed or misspelled."
+                ))
+
     def validate_config(self):
         errors = []
         errors.extend(
