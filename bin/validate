@@ -30,7 +30,7 @@ failed=0
 for dir in "${roots[@]}"; do
   echo "==> ${dir}"
 
-  if ! terraform -chdir="${dir}" init -backend=false -input=false >/dev/null; then
+  if ! terraform -chdir="${dir}" init -backend=false -input=false -lockfile=readonly >/dev/null; then
     echo "init failed: ${dir}"
     failed=1
     continue
@@ -41,4 +41,8 @@ for dir in "${roots[@]}"; do
   fi
 done
 
-exit "${failed}"
+if ((failed)); then
+  exit 1
+fi
+
+python3 cloud/shared/validate_terraform_versions.py "${roots[@]}"

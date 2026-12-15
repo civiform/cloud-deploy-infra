@@ -60,8 +60,7 @@ def force_unlock(
         terraform_template_dir = config_loader.get_template_dir()
 
     if initialize:
-        perform_init(
-            config_loader, terraform_template_dir, False)  # upgrade = False
+        perform_init(config_loader, terraform_template_dir)
 
     terraform_cmd = f'terraform -chdir={terraform_template_dir} force-unlock -force {lock_id}'
     print(f" - Run {terraform_cmd}")
@@ -70,14 +69,11 @@ def force_unlock(
 
 def perform_init(
         config_loader: ConfigLoader,
-        terraform_template_dir: Optional[str] = None,
-        upgrade: bool = True):
+        terraform_template_dir: Optional[str] = None):
     if not terraform_template_dir:
         terraform_template_dir = config_loader.get_template_dir()
 
-    init_cmd = f'terraform -chdir={terraform_template_dir} init'
-    if upgrade:
-        init_cmd += ' -upgrade'
+    init_cmd = f'terraform -chdir={terraform_template_dir} init -lockfile=readonly'
 
     if config_loader.use_local_backend:
         init_cmd += ' -reconfigure'
@@ -105,8 +101,7 @@ def perform_init(
                     if answer.lower() in ['y', 'yes', '']:
                         aws = AwsCli(config_loader)
                         aws.set_lock_table_digest_value(digest)
-                        perform_init(
-                            config_loader, terraform_template_dir, upgrade)
+                        perform_init(config_loader, terraform_template_dir)
                         return
                 print(
                     f"To fix the above error, rerun the command with LOCK_TABLE_DIGEST_VALUE=\"{digest}\" before it."
