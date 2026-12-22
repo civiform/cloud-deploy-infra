@@ -30,6 +30,14 @@ KEYS_READ_BY_DEPLOY_TOOLING = frozenset(
         "ALLOW_ADMIN_WRITEABLE",
         # Read by cloud/aws/bin/deploy.py and the deploy test workflows.
         "SKIP_USER_INPUT",
+        # Read by civiform-deploy's bin/deploy, bin/setup, bin/run and
+        # bin/doctor.
+        "USE_DOCKER",
+        # Read by civiform-staging-deploy's bin/lib/config.sh.
+        "ACCOUNT_ID",
+        # Read by bin/lib/checkout.sh in civiform-deploy and
+        # civiform-staging-deploy.
+        "CLOUD_DEPLOY_INFRA_REMOTE",
     ])
 
 

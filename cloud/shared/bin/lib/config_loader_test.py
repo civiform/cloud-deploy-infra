@@ -605,9 +605,32 @@ class TestConfigLoader(unittest.TestCase):
 
     def test_warn_unknown_config_keys_allowlisted_keys_do_not_warn(self):
         for key in ["CIVIFORM_CLOUD_DEPLOYMENT_VERSION",
-                    "ALLOW_ADMIN_WRITEABLE", "SKIP_USER_INPUT"]:
+                    "ALLOW_ADMIN_WRITEABLE", "SKIP_USER_INPUT", "USE_DOCKER",
+                    "ACCOUNT_ID", "CLOUD_DEPLOY_INFRA_REMOTE"]:
             with self.subTest(key=key):
                 self.assertEqual(self._warn_unknown_config_keys({key: "x"}), [])
+
+    def test_load_config_misspelled_key_warns(self):
+        config_loader = ConfigLoader()
+        with patch.object(config_loader, '_load_config_fields',
+                          return_value={"SERVER_SETTNG": "x"}), \
+             patch.object(config_loader, '_load_infra_variables',
+                          return_value={}), \
+             patch.object(config_loader, '_load_civiform_server_env_vars',
+                          return_value={"SERVER_SETTING": object()}), \
+             patch.object(config_loader, '_load_all_infra_variable_names',
+                          return_value={"INFRA_VAR"}), \
+             patch.object(config_loader, 'validate_config',
+                          return_value=[]), \
+             patch.dict(os.environ, {'TF_VAR_image_tag': 'v1.23.0'}), \
+             patch('cloud.shared.bin.lib.config_loader.print') as mock_print:
+            errors = config_loader.load_config("config.sh")
+
+        self.assertEqual(errors, [])
+        messages = [call.args[0] for call in mock_print.call_args_list]
+        self.assertEqual(len(messages), 1)
+        self.assertIn("'SERVER_SETTNG'", messages[0])
+        self.assertIn("v1.23.0", messages[0])
 
     def test_warn_unknown_config_keys_no_server_settings_skips_with_one_line(
             self):
