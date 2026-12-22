@@ -274,9 +274,8 @@ class ConfigLoader:
           the middle secion is the shortened sha for the commit the docker image was built
           from), or the string "latest".
 
-          We are calling the GitHub API with unauthenticated requests, which are rate-limited.
-          The rate limit allows for up to 60 requests per hour associated with the originating 
-          IP address.
+          Unauthenticated GitHub API requests are limited to 60 per hour for the originating
+          IP address. Set CIVIFORM_GITHUB_API_TOKEN to send a token and raise that limit.
         """
         tag = tag.strip()
         print(f"Resolving commit sha for tag {tag}.")
@@ -298,7 +297,9 @@ class ConfigLoader:
 
     def _fetch_json_val(self, url, field_one, field_two=None) -> Optional[str]:
         print(f"Fetching json from url {url}.")
-        response = requests.get(url)
+        token = os.environ.get('CIVIFORM_GITHUB_API_TOKEN')
+        headers = {'Authorization': f'Bearer {token}'} if token else {}
+        response = requests.get(url, headers=headers)
 
         if response.status_code == 200:
             return self._apply_json_fields(
