@@ -200,6 +200,29 @@ class TestConfigLoader(unittest.TestCase):
         commit_sha = config_loader._get_commit_sha_for_tag("invalid tag")
         self.assertEqual(commit_sha, None)
 
+    @patch('cloud.shared.bin.lib.config_loader.requests.get')
+    @patch.dict(os.environ, {'CIVIFORM_GITHUB_API_TOKEN': 'fake-token'})
+    def test_fetch_json_val__token_set_sends_authorization_header(
+            self, mock_get):
+        mock_get.return_value = MagicMock(
+            status_code=200, json=lambda: {'sha': 'abcdef'})
+
+        self.assertEqual(
+            ConfigLoader()._fetch_json_val('fake_url', 'sha'), 'abcdef')
+        mock_get.assert_called_once_with(
+            'fake_url', headers={'Authorization': 'Bearer fake-token'})
+
+    @patch('cloud.shared.bin.lib.config_loader.requests.get')
+    @patch.dict(os.environ, {'CIVIFORM_GITHUB_API_TOKEN': ''})
+    def test_fetch_json_val__no_token_sends_no_authorization_header(
+            self, mock_get):
+        mock_get.return_value = MagicMock(
+            status_code=200, json=lambda: {'sha': 'abcdef'})
+
+        self.assertEqual(
+            ConfigLoader()._fetch_json_val('fake_url', 'sha'), 'abcdef')
+        mock_get.assert_called_once_with('fake_url', headers={})
+
     @patch('importlib.import_module')
     def test_validate_correct_values_in_config__for_server_variables(
             self, mock_import_module):

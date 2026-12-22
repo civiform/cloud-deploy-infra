@@ -66,6 +66,10 @@ jobs:
         run: source cloud-deploy-infra/cloud/shared/bin/resolve-latest-snapshot-tag
 
       - name: Run bin/setup
+        env:
+          # Runners share IP addresses, so unauthenticated GitHub API lookups
+          # can hit the rate limit.
+          CIVIFORM_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           # Must run setup scripts from this directory due to 'source' lines in the scripts.
           cd $GITHUB_WORKSPACE/civiform-deploy
