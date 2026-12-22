@@ -1,3 +1,7 @@
+terraform {
+  required_version = ">= 1.16.7, < 1.18.0"
+}
+
 provider "google" {
   project = var.project_id
   region  = var.region

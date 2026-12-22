@@ -5,7 +5,7 @@ RUN echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] http
 
 # Install tool dependencies
 RUN apt-get update && apt-get install -y \
-    terraform \
+    terraform=1.16.7-1 \
     python3-pip \
     curl \
     unzip \

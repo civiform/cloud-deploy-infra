@@ -2,6 +2,8 @@
 # ecs_fargate_service, which no deployment template currently uses. Pins the
 # same provider version as the aws_oidc root so validate reflects a real deploy.
 terraform {
+  required_version = ">= 1.16.7, < 1.18.0"
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
